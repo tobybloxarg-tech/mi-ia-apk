@@ -16,6 +16,17 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: mkdir -p www && cp index.html www/index.html
+      - name: Modelo dentro de la APK
+        run: |
+          R=https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct/resolve/main
+          D=www/models/onnx-community/Qwen2.5-0.5B-Instruct
+          mkdir -p $D/onnx
+          for f in config.json generation_config.json tokenizer.json tokenizer_config.json; do curl -fL -o $D/$f $R/$f; done
+          curl -fL -o $D/onnx/model_quantized.onnx $R/onnx/model_quantized.onnx
+          sed -i 's#dtype: "q4"#dtype: "q8"#' www/index.html
+          sed -i 's#const gen = await tf.pipeline#tf.env.allowLocalModels = true; tf.env.allowRemoteModels = false; tf.env.localModelPath = "/models/";\n    const gen = await tf.pipeline#' www/index.html
+          grep -c 'localModelPath' www/index.html
+          ls -la $D/onnx
       - run: npm install
       - run: npx cap add android
       - name: Permisos Android
